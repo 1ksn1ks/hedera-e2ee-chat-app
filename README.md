@@ -74,6 +74,7 @@ Same bytes as `encryptedtopicchat.js`, `sodium.js`, and `msgbackend.js` in the g
 | Concern | On the wire |
 | --- | --- |
 | Message | `{ encryptedMessage: { ciphertext } }` — `crypto_box_seal`, 48-byte overhead, unpadded base64 |
+| Hybrid (read only) | `{ v: 2, alg: 'hybrid', ciphertext }` — X25519 + ML-KEM-768, XChaCha20-Poly1305. Extra bytes 32 + 1088 + 24 + 16, unpadded base64. Read here, never sent |
 | Edit own | `{ editEncryptedMessage: { created, timestamp, encryptedMessage, image? } }` — a new message naming the original by ISO `created`. Latest wins per `payer\|created` |
 | Edit gates | Wrong key, malformed ciphertext, another payer, or a stale envelope (`at <= created`) is rejected. A pending edit never replaces a known one |
 | Payload | Raw text, or `\x1echat1\n` plus JSON. A sealed file is `{t, m}` (`url`, `fileKey`, `header`, `mime`, `size`, and optional `w`, `h`, `poster`). An older `{t, i}` link still unpacks |
@@ -97,7 +98,7 @@ Same bytes as `encryptedtopicchat.js`, `sodium.js`, and `msgbackend.js` in the g
 | Layer | Stack |
 | --- | --- |
 | **App** | React Native 0.86, TypeScript, React Native Web |
-| **Crypto** | libsodium-wrappers-sumo (`crypto_box_seal`, secretstream for files) |
+| **Crypto** | libsodium-wrappers-sumo (`crypto_box_seal`, secretstream for files), @noble/post-quantum (ML-KEM-768) |
 | **Keys** | `react-native-keychain` |
 | **Wallet** | WalletConnect, `@hashgraph/sdk` |
 | **Browser preview** | Vite on port 5175 |

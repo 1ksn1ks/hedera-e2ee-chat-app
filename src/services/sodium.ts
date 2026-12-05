@@ -7,6 +7,7 @@
 //     encryptedPrivateKey flow).
 // libsodium-wrappers-sumo is pure WASM — no native module needed on RN.
 import _sodium from 'libsodium-wrappers-sumo';
+import { openHybrid } from './pqCrypto.ts';
 
 type Sodium = typeof _sodium;
 
@@ -63,11 +64,19 @@ export async function encryptMessage(
   return { ciphertext: sodium.to_base64(ciphertext) };
 }
 
+// Reads both shapes: classic { ciphertext } and the Globe's post-quantum
+// hybrid { v: 2, alg: 'hybrid', ciphertext } (pqCrypto.ts). Any other v throws.
 export async function decryptMessage(
-  encryptedData: { ciphertext: string },
+  encryptedData: { ciphertext: string; v?: number; alg?: string },
   recipientPrivateKey: Uint8Array
 ): Promise<string> {
   const sodium = await sodiumReady();
+  if (encryptedData && encryptedData.v !== undefined) {
+    if (encryptedData.v === 2) {
+      return sodium.to_string(await openHybrid(encryptedData, recipientPrivateKey));
+    }
+    throw new Error('Unknown encryption version');
+  }
   const recipientPublicKey = (recipientPrivateKey as unknown as {
     slice: (start: number) => Uint8Array;
   }).slice(32);
